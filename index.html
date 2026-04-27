@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>SRAS — Smart Resource Allocation System</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="css/animation.css"/>
+
+  <style>
+    /* Cinematic landing shell (keeps existing sections/content) */
+    :root {
+      --neon-a: rgba(0,210,120,0.55);
+      --neon-b: rgba(0,180,255,0.55);
+      --neon-c: rgba(168,85,247,0.45);
+    }
+
+    body {
+      background: radial-gradient(1200px 700px at 12% 8%, rgba(0,180,255,0.12), transparent 55%),
+                  radial-gradient(900px 600px at 80% 18%, rgba(0,210,120,0.14), transparent 55%),
+                  radial-gradient(800px 600px at 60% 85%, rgba(168,85,247,0.12), transparent 55%),
+                  var(--bg-primary);
+    }
+
+    /* 3D canvas background */
+    #bg3d {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.95;
+    }
+
+    /* Grain + vignette */
+    .cin-vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background:
+        radial-gradient(1200px 700px at 50% 30%, rgba(255,255,255,0.05), transparent 60%),
+        radial-gradient(900px 600px at 50% 80%, rgba(0,0,0,0.35), transparent 55%),
+        radial-gradient(circle at 50% 50%, transparent 45%, rgba(0,0,0,0.55) 100%);
+      mix-blend-mode: normal;
+    }
+    .cin-noise {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.16;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.33'/%3E%3C/svg%3E");
+    }
+
+    /* Cursor glow (lightweight, smooth) */
+    #cursorGlow {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 9999;
+      background: radial-gradient(circle, rgba(0,210,120,0.55), rgba(0,210,120,0.0) 62%);
+      filter: blur(1px);
+      transform: translate3d(-50%,-50%,0);
+      mix-blend-mode: screen;
+      opacity: 0.9;
+    }
+    #cursorHalo {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 180px;
+      height: 180px;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 9998;
+      background: radial-gradient(circle, rgba(0,180,255,0.12), rgba(0,180,255,0) 60%);
+      transform: translate3d(-50%,-50%,0);
+      mix-blend-mode: screen;
+      opacity: 0.9;
+      filter: blur(6px);
+    }
+    @media (hover: none) {
+      #cursorGlow, #cursorHalo { display: none; }
+    }
+
+    /* Hero cinematic composition */
+    .cin-wrap { position: relative; z-index: 3; }
+    .hero-wrap {
+      min-height: 100vh;
+      display: grid;
+      align-items: center;
+      position: relative;
+      overflow: hidden;
+      padding-top: 90px;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 32px;
+      align-items: center;
+    }
+    .hero-title {
+      font-size: clamp(2.7rem, 6.5vw, 5.4rem);
+      line-height: 1.02;
+      letter-spacing: -0.05em;
+      margin-bottom: 18px;
+    }
+    .glass {
+      border: 1px solid rgba(255,255,255,0.09);
+      background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+      box-shadow: 0 30px 90px rgba(0,0,0,0.55);
+      backdrop-filter: blur(18px);
+    }
+    .hero-panel {
+      border-radius: 22px;
+      padding: 22px;
+    }
+    .hero-badge {
+      display: inline-flex;
+      gap: 10px;
+      align-items: center;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(0,210,120,0.09);
+      border: 1px solid rgba(0,210,120,0.22);
+      color: var(--accent);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 999px;
+      filter: blur(70px);
+      pointer-events: none;
+      opacity: 0.9;
+    }
+    .orb.o1 { width: 520px; height: 520px; top: -140px; left: -160px; background: rgba(0,210,120,0.18); }
+    .orb.o2 { width: 460px; height: 460px; right: -140px; top: 10%; background: rgba(0,180,255,0.16); }
+    .orb.o3 { width: 420px; height: 420px; left: 28%; bottom: -180px; background: rgba(168,85,247,0.14); }
+
+    .hero-panel .preview-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 14px; }
+    .mini-stat { border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: rgba(17,24,32,0.85); }
+    .mini-stat .k { font-size: 12px; color: var(--text-secondary); }
+    .mini-stat .v { font-family: 'Syne', sans-serif; font-size: 1.65rem; }
+
+    /* Section transitions */
+    section.section { position: relative; }
+    .section-soft {
+      background: linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+    }
+    .testi { border-radius: 16px; padding: 20px; }
+    .cta-band { border-radius: 22px; padding: 56px 24px; }
+
+    /* Magnetic buttons */
+    .magnetic { will-change: transform; }
+
+    @media (max-width: 900px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .hero-panel { margin-top: 14px; }
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="bg3d"></canvas>
+  <div class="cin-vignette"></div>
+  <div class="cin-noise"></div>
+  <div id="cursorHalo"></div>
+  <div id="cursorGlow"></div>
+
+  <div class="cin-wrap">
+    <nav class="navbar">
+      <a href="index.html" class="nav-logo"><span class="logo-icon"><i class="fa-solid fa-bolt"></i></span> SRAS</a>
+      <div class="nav-links">
+        <a href="#hero" class="active">Home</a>
+        <a href="#features">Features</a>
+        <a href="#preview">Preview</a>
+        <a href="#voices">Testimonials</a>
+        <a href="#cta">CTA</a>
+        <a href="volunteer-dashboard.html">Dashboard</a>
+      </div>
+      <div class="nav-actions">
+        <a href="login.html" class="btn btn-ghost btn-sm magnetic">Login</a>
+        <a href="signup.html" class="btn btn-primary btn-sm magnetic">Sign Up</a>
+      </div>
+    </nav>
+
+    <!-- HERO (keeps your content, upgrades presentation) -->
+    <section id="hero" class="hero-wrap section">
+      <div class="orb o1" data-parallax="26"></div>
+      <div class="orb o2" data-parallax="18"></div>
+      <div class="orb o3" data-parallax="14"></div>
+
+      <div class="container hero-grid">
+        <div>
+          <div class="hero-badge home-reveal"><i class="fa-solid fa-wand-magic-sparkles"></i> Premium Coordination Platform</div>
+          <h1 class="hero-title home-reveal">
+            Right Help.<br/>
+            <span class="text-gradient">Right Place.</span><br/>
+            Right Time.
+          </h1>
+          <p class="section-subtitle home-reveal">
+            SRAS is a modern intelligence layer for NGOs: task orchestration, volunteer matching, live mapping, and impact analytics in one premium experience.
+          </p>
+          <div style="display:flex;gap:12px;margin-top:24px;flex-wrap:wrap" class="home-reveal">
+            <a href="volunteer-dashboard.html" class="btn btn-primary magnetic"><i class="fa-solid fa-gauge-high"></i> Enter Dashboard</a>
+            <a href="#preview" class="btn btn-secondary magnetic"><i class="fa-solid fa-circle-play"></i> Live Preview</a>
+          </div>
+        </div>
+
+        <div class="hero-panel glass home-reveal" data-parallax="10">
+          <h3 style="margin-bottom:10px"><i class="fa-solid fa-satellite-dish"></i> Real-time Operations Snapshot</h3>
+          <div class="preview-stats">
+            <div class="mini-stat"><div class="k">Active Tasks</div><div class="v">38</div></div>
+            <div class="mini-stat"><div class="k">Matched</div><div class="v" style="color:var(--accent)">98%</div></div>
+            <div class="mini-stat"><div class="k">Volunteers</div><div class="v">1,240</div></div>
+            <div class="mini-stat"><div class="k">Avg Response</div><div class="v">4.2h</div></div>
+          </div>
+          <div style="margin-top:14px;color:var(--text-secondary);font-size:13px;line-height:1.7">
+            This Website is desgin to demonstrate the core features and user expreience of the SRAS platrom. the dashboard and data shown here are for demo purpose only  and do not reflect real opreation or impact metrics
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FEATURES (existing section retained) -->
+    <section id="features" class="section section-soft">
+      <div class="container">
+        <div class="section-tag reveal"><i class="fa-solid fa-layer-group"></i> Core Features</div>
+        <h2 class="section-title reveal">Purpose-built for social impact teams</h2>
+        <div class="grid-3" style="margin-top:24px">
+          <div class="card glass reveal"><h3><i class="fa-solid fa-list-check"></i> Task Control</h3><p>Create, prioritize, and monitor every field task with clear ownership.</p></div>
+          <div class="card glass reveal"><h3><i class="fa-solid fa-robot"></i> Smart Match Engine</h3><p>Skill + distance + availability scoring with transparent match confidence.</p></div>
+          <div class="card glass reveal"><h3><i class="fa-solid fa-location-dot"></i> Live Geo Layer</h3><p>Map urgency clusters and nearby volunteers with responsive, interactive pins.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PREVIEW (existing section retained) -->
+    <section id="preview" class="section">
+      <div class="container">
+        <div class="grid-2">
+          <div class="reveal">
+            <div class="section-tag"><i class="fa-solid fa-display"></i> Product Preview</div>
+            <h2 class="section-title">Dashboard clarity at scale</h2>
+            <p class="section-subtitle">From command center metrics to execution details, every interaction is optimized for speed and focus.</p>
+            <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+              <a href="demo.html" class="btn btn-ghost magnetic"><i class="fa-solid fa-circle-play"></i> Watch Demo</a>
+              <a href="contact.html" class="btn btn-secondary magnetic"><i class="fa-solid fa-envelope"></i> Contact</a>
+            </div>
+          </div>
+          <div class="card glass reveal" data-parallax="8">
+            <img alt="Dashboard preview" src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=1200&auto=format&fit=crop" style="border-radius:12px;border:1px solid var(--border)"/>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TESTIMONIALS (existing section retained) -->
+    <section id="voices" class="section section-soft">
+      <div class="container">
+        <div class="section-tag reveal"><i class="fa-solid fa-comments"></i> Testimonials</div>
+        <h2 class="section-title reveal">Trusted by field teams and coordinators</h2>
+        <div class="grid-3" style="margin-top:24px">
+          <div class="card glass testi reveal"><p>"SRAS helped us cut assignment time by more than 60% in just two weeks."</p><strong>Program Lead, Health First</strong></div>
+          <div class="card glass testi reveal"><p>"The matching confidence score gives us instant trust in every volunteer assignment."</p><strong>Operations Manager, HelpForward</strong></div>
+          <div class="card glass testi reveal"><p>"The live map and analytics transformed how we allocate urgent response teams."</p><strong>NGO Director, Relief India</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL CTA (existing section retained; button required) -->
+    <section id="cta" class="section">
+      <div class="container">
+        <div class="cta-band glass reveal" style="text-align:center;border:1px solid rgba(0,210,120,0.28);background:linear-gradient(135deg,rgba(0,210,120,0.12),rgba(0,180,255,0.08))">
+          <h2 class="section-title">Launch your premium coordination stack</h2>
+          <p class="section-subtitle" style="margin:0 auto 20px">Start with SRAS and run mission-critical operations with confidence.</p>
+          <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap">
+            <a href="volunteer-dashboard.html" class="btn btn-primary magnetic"><i class="fa-solid fa-arrow-right"></i> Enter Dashboard</a>
+            <a href="signup.html" class="btn btn-secondary magnetic"><i class="fa-solid fa-user-plus"></i> Get Started</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div class="container">
+        <div class="footer-bottom">
+          <span>SRAS © 2026</span>
+          <span><a href="login.html">Login</a> · <a href="signup.html">Signup</a> · <a href="contact.html">Contact</a></span>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Libraries -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.45/bundled/lenis.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.min.js"></script>
+
+  <!-- Existing app JS (keeps nav, interactions, parallax hooks) -->
+  <script src="js/app.js"></script>
+
+  <script>
+    // Lenis smooth scroll + GSAP ScrollTrigger sync
+    (function initLenis() {
+      if (!window.Lenis || !window.gsap) return;
+      const lenis = new Lenis({ lerp: 0.08, smoothWheel: true, wheelMultiplier: 1.0 });
+      lenis.on('scroll', () => window.ScrollTrigger && ScrollTrigger.update());
+      gsap.ticker.add((t) => lenis.raf(t * 1000));
+      gsap.ticker.lagSmoothing(0);
+      window.__lenis = lenis;
+    })();
+
+    // GSAP cinematic reveals / parallax / section transitions
+    (function initGsap() {
+      if (!window.gsap) return;
+      gsap.registerPlugin(ScrollTrigger);
+
+      gsap.from('.home-reveal', { y: 34, opacity: 0, duration: 1.05, stagger: 0.12, ease: 'power3.out', delay: 0.12 });
+
+      gsap.utils.toArray('.reveal').forEach((el) => {
+        gsap.fromTo(el, { y: 26, opacity: 0 }, {
+          y: 0, opacity: 1, duration: 0.85, ease: 'power3.out',
+          scrollTrigger: { trigger: el, start: 'top 88%' }
+        });
+      });
+
+      // Section parallax lift
+      gsap.utils.toArray('[data-parallax]').forEach((el) => {
+        const v = parseFloat(el.getAttribute('data-parallax') || '10');
+        gsap.to(el, {
+          y: v * 0.6,
+          ease: 'none',
+          scrollTrigger: { trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true }
+        });
+      });
+    })();
+
+    // Cursor glow (smooth lerp, not laggy)
+    (function initCursorGlow() {
+      const dot = document.getElementById('cursorGlow');
+      const halo = document.getElementById('cursorHalo');
+      if (!dot || !halo) return;
+
+      let tx = window.innerWidth / 2, ty = window.innerHeight / 2;
+      let x = tx, y = ty, hx = tx, hy = ty;
+      document.addEventListener('mousemove', (e) => { tx = e.clientX; ty = e.clientY; }, { passive: true });
+
+      const tick = () => {
+        x += (tx - x) * 0.22;
+        y += (ty - y) * 0.22;
+        hx += (tx - hx) * 0.08;
+        hy += (ty - hy) * 0.08;
+        dot.style.left = x + 'px';
+        dot.style.top = y + 'px';
+        halo.style.left = hx + 'px';
+        halo.style.top = hy + 'px';
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    })();
+
+    // Magnetic buttons (stronger than global hover magnetism, only for .magnetic)
+    (function initMagnetic() {
+      if (!window.gsap) return;
+      document.querySelectorAll('.magnetic').forEach((btn) => {
+        const toX = gsap.quickTo(btn, 'x', { duration: 0.6, ease: 'power3.out' });
+        const toY = gsap.quickTo(btn, 'y', { duration: 0.6, ease: 'power3.out' });
+        btn.addEventListener('mousemove', (e) => {
+          const r = btn.getBoundingClientRect();
+          const dx = (e.clientX - (r.left + r.width / 2)) / r.width;
+          const dy = (e.clientY - (r.top + r.height / 2)) / r.height;
+          toX(dx * 16);
+          toY(dy * 14);
+        });
+        btn.addEventListener('mouseleave', () => { toX(0); toY(0); });
+      });
+    })();
+
+    // Three.js 3D background (optimized, minimal draw calls)
+    (function initThree() {
+      if (!window.THREE) return;
+      const canvas = document.getElementById('bg3d');
+      if (!canvas) return;
+
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 100);
+      camera.position.set(0, 0.25, 6.5);
+
+      // Lighting (neon gradients)
+      scene.add(new THREE.AmbientLight(0x88aaff, 0.35));
+      const key = new THREE.PointLight(0x00d278, 2.2, 20);
+      key.position.set(-3.2, 1.8, 5);
+      scene.add(key);
+      const fill = new THREE.PointLight(0x00b4ff, 1.9, 22);
+      fill.position.set(3.4, -0.6, 4.2);
+      scene.add(fill);
+      const rim = new THREE.PointLight(0xa855f7, 1.2, 25);
+      rim.position.set(0.0, 2.4, -3.0);
+      scene.add(rim);
+
+      // Hero group
+      const group = new THREE.Group();
+      scene.add(group);
+
+      const matA = new THREE.MeshStandardMaterial({ color: 0x0b1220, metalness: 0.55, roughness: 0.25, emissive: 0x00d278, emissiveIntensity: 0.12 });
+      const matB = new THREE.MeshStandardMaterial({ color: 0x0b1220, metalness: 0.55, roughness: 0.25, emissive: 0x00b4ff, emissiveIntensity: 0.10 });
+      const matC = new THREE.MeshStandardMaterial({ color: 0x0b1220, metalness: 0.55, roughness: 0.28, emissive: 0xa855f7, emissiveIntensity: 0.08 });
+
+      const geo = new THREE.IcosahedronGeometry(1.05, 2);
+      const m1 = new THREE.Mesh(geo, matA);
+      m1.position.set(-1.5, 0.3, 0.0);
+      const m2 = new THREE.Mesh(new THREE.TorusKnotGeometry(0.7, 0.22, 120, 14), matB);
+      m2.position.set(1.55, -0.25, -0.2);
+      const m3 = new THREE.Mesh(new THREE.SphereGeometry(0.85, 42, 28), matC);
+      m3.position.set(0.0, -1.1, -0.6);
+      group.add(m1, m2, m3);
+
+      // Particles (single Points)
+      const pCount = 1400;
+      const pGeo = new THREE.BufferGeometry();
+      const pos = new Float32Array(pCount * 3);
+      for (let i = 0; i < pCount; i++) {
+        pos[i * 3 + 0] = (Math.random() - 0.5) * 12;
+        pos[i * 3 + 1] = (Math.random() - 0.5) * 8;
+        pos[i * 3 + 2] = (Math.random() - 0.5) * 10;
+      }
+      pGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const pMat = new THREE.PointsMaterial({ color: 0x9adfff, size: 0.012, transparent: true, opacity: 0.65, depthWrite: false });
+      const pts = new THREE.Points(pGeo, pMat);
+      scene.add(pts);
+
+      let mx = 0, my = 0, smx = 0, smy = 0;
+      document.addEventListener('mousemove', (e) => {
+        mx = (e.clientX / window.innerWidth) - 0.5;
+        my = (e.clientY / window.innerHeight) - 0.5;
+      }, { passive: true });
+
+      const clock = new THREE.Clock();
+      const render = () => {
+        const t = clock.getElapsedTime();
+        smx += (mx - smx) * 0.08;
+        smy += (my - smy) * 0.08;
+
+        group.rotation.y = t * 0.18 + smx * 0.55;
+        group.rotation.x = -t * 0.12 + smy * 0.45;
+        m1.rotation.z = t * 0.16;
+        m2.rotation.x = t * 0.22;
+        m3.position.y = -1.1 + Math.sin(t * 0.8) * 0.08;
+
+        pts.rotation.y = t * 0.03 + smx * 0.06;
+        pts.rotation.x = t * 0.02 + smy * 0.04;
+
+        camera.position.x = smx * 0.55;
+        camera.position.y = 0.25 + smy * 0.35;
+        camera.lookAt(0, 0, 0);
+
+        renderer.render(scene, camera);
+        requestAnimationFrame(render);
+      };
+      requestAnimationFrame(render);
+
+      window.addEventListener('resize', () => {
+        const w = window.innerWidth, h = window.innerHeight;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      });
+    })();
+  </script>
+</body>
+</html>

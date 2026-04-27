@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <meta name="sras-access" content="both" />
+  <title>Profile – SRAS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="css/dashboard.css"/>
+  <link rel="stylesheet" href="css/animation.css"/>
+  <link rel="stylesheet" href="css/cinematic.css"/>
+  <style>
+    .profile-shell{
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 22px 18px 44px;
+    }
+    .profile-hero{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      gap:16px;
+      margin-bottom: 18px;
+    }
+    .profile-hero h1{
+      font-family:'Syne',sans-serif;
+      font-size: 28px;
+      letter-spacing: -0.02em;
+      margin-bottom: 4px;
+    }
+    .profile-hero p{ margin: 0; font-size: 13px; }
+    .profile-grid{
+      display:grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 16px;
+    }
+    @media(max-width: 960px){
+      .profile-grid{ grid-template-columns: 1fr; }
+    }
+    .profile-card{ padding: 18px; border-radius: 18px; }
+    .profile-row{
+      display:flex;
+      gap:16px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .profile-avatar{
+      width:72px;
+      height:72px;
+      border-radius: 18px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size: 28px;
+      font-weight: 800;
+      color:#061015;
+      background: linear-gradient(135deg, rgba(0,210,120,0.9), rgba(0,180,255,0.85));
+      box-shadow: 0 18px 60px rgba(0,0,0,0.55);
+    }
+    .kv{
+      display:grid;
+      grid-template-columns: 130px 1fr;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .kv:last-child{ border-bottom: none; }
+    .k{ font-size: 12px; color: var(--text-muted); }
+    .v{ font-size: 13px; font-weight: 600; }
+    .mini-stats{
+      display:grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 12px;
+    }
+    .mini-stat{
+      padding: 14px;
+      border-radius: 16px;
+    }
+    .mini-stat .n{
+      font-family:'Syne',sans-serif;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .mini-stat .l{
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .profile-edit-grid{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:12px;
+      margin-top:14px;
+    }
+    .profile-edit-grid .full{grid-column:1/-1}
+    @media(max-width:700px){.profile-edit-grid{grid-template-columns:1fr}}
+    .completion-wrap{margin-top:12px}
+    .completion-track{height:8px;border-radius:99px;background:rgba(255,255,255,0.08);overflow:hidden}
+    .completion-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%}
+  </style>
+</head>
+<body data-cinematic="on">
+  <canvas id="bg3d"></canvas>
+
+  <div class="dash-layout">
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon"><i class="fa-solid fa-bolt"></i></div><span>SRAS</span>
+      </div>
+      <nav class="sidebar-nav">
+        <!-- populated by js/app.js based on role -->
+      </nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user" data-action="profile">
+          <div class="avatar user-avatar-text" id="sidebarAvatar">U</div>
+          <div class="user-info">
+            <div class="user-name" id="sidebarName">User</div>
+            <div class="user-role" id="sidebarRole">Role</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+    <div class="sidebar-overlay"></div>
+
+    <main class="dash-main">
+      <div class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn"><i class="fa-solid fa-bars"></i></button>
+          <div style="margin-left:8px">
+            <h1>Profile</h1>
+            <p>Your SRAS account details and activity</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <a href="dashboard.html" class="btn btn-ghost btn-sm"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+          <button class="btn btn-danger btn-sm" data-action="logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+          <div class="avatar user-avatar-text" data-action="profile" id="topbarAvatar">U</div>
+        </div>
+      </div>
+
+      <div class="dash-content profile-shell">
+        <div class="profile-hero reveal">
+          <div>
+            <h1 id="profileTitle">Your Profile</h1>
+            <p id="profileSubtitle">Keep your details accurate for better matching and task coordination.</p>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn btn-ghost cin-shine" id="editBtn"><i class="fa-solid fa-pen"></i> Edit Profile</button>
+            <a class="btn btn-primary" href="demo.html"><i class="fa-solid fa-circle-play"></i> Watch Demo</a>
+          </div>
+        </div>
+
+        <div class="profile-grid">
+          <div class="card profile-card reveal">
+            <div class="profile-row">
+              <div class="profile-avatar" id="profileAvatar">U</div>
+              <div style="min-width:260px">
+                <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:800;letter-spacing:-0.02em" id="profileName">Demo User</div>
+                <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">
+                  <span class="badge badge-blue" id="profileRoleBadge"><i class="fa-solid fa-user"></i> Volunteer</span>
+                  <span class="badge badge-gray" id="profileEmailBadge"><i class="fa-solid fa-envelope"></i> demo@example.com</span>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-top:16px">
+              <div class="kv">
+                <div class="k">Full Name</div>
+                <div class="v" id="kvName">—</div>
+              </div>
+              <div class="kv">
+                <div class="k">Email</div>
+                <div class="v" id="kvEmail">—</div>
+              </div>
+              <div class="kv">
+                <div class="k">Role</div>
+                <div class="v" id="kvRole">—</div>
+              </div>
+              <div class="kv">
+                <div class="k">Skills</div>
+                <div class="v" id="kvSkills">—</div>
+              </div>
+              <div class="kv">
+                <div class="k">Experience</div>
+                <div class="v" id="kvExperience">—</div>
+              </div>
+            </div>
+
+            <form id="profileForm" style="display:none;margin-top:14px;border-top:1px solid var(--border);padding-top:14px">
+              <div class="profile-edit-grid">
+                <div>
+                  <label class="form-label">Name</label>
+                  <input id="pfName" class="form-input" />
+                </div>
+                <div>
+                  <label class="form-label">Photo URL</label>
+                  <input id="pfPhoto" class="form-input" placeholder="https://..." />
+                </div>
+                <div class="full">
+                  <label class="form-label">Skills (comma separated)</label>
+                  <input id="pfSkills" class="form-input" placeholder="First Aid, Logistics, Communication" />
+                </div>
+                <div class="full">
+                  <label class="form-label">Experience</label>
+                  <textarea id="pfExperience" class="form-input" style="min-height:90px"></textarea>
+                </div>
+              </div>
+              <div style="display:flex;gap:10px;margin-top:12px">
+                <button class="btn btn-primary btn-sm" type="submit"><i class="fa-solid fa-floppy-disk"></i> Save</button>
+                <button class="btn btn-ghost btn-sm" type="button" id="cancelEditBtn">Cancel</button>
+              </div>
+            </form>
+
+            <div class="completion-wrap">
+              <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px">
+                <span>Profile completion</span>
+                <span id="profileCompletionLabel">0%</span>
+              </div>
+              <div class="completion-track">
+                <div class="completion-fill" id="profileCompletionFill"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card profile-card reveal">
+            <div class="panel-header" style="padding:0 0 10px 0;border:none">
+              <h3 class="panel-title"><i class="fa-solid fa-chart-line"></i> Activity</h3>
+            </div>
+
+            <div class="mini-stats">
+              <div class="mini-stat cin-glass">
+                <div class="n" data-counter="12" id="statTasks">12</div>
+                <div class="l">Tasks completed</div>
+              </div>
+              <div class="mini-stat cin-glass">
+                <div class="n" data-counter="4" id="statRating">4</div>
+                <div class="l">Avg rating</div>
+              </div>
+              <div class="mini-stat cin-glass">
+                <div class="n" data-counter="7" id="statStreak">7</div>
+                <div class="l">Week streak</div>
+              </div>
+              <div class="mini-stat cin-glass">
+                <div class="n" data-counter="3" id="statBadges">3</div>
+                <div class="l">Badges earned</div>
+              </div>
+            </div>
+
+            <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border);display:flex;gap:10px;flex-wrap:wrap">
+              <a class="btn btn-ghost btn-sm" href="tasks.html"><i class="fa-solid fa-list-check"></i> Go to Tasks</a>
+              <a class="btn btn-ghost btn-sm" href="map.html"><i class="fa-solid fa-location-dot"></i> Open Map</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.45/bundled/lenis.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabaseClient.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/cinematic.js"></script>
+  <script src="js/supabaseApi.js"></script>
+  <script src="js/profile.js"></script>
+</body>
+</html>
+

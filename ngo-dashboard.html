@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <meta name="sras-access" content="ngo"/>
+  <title>NGO Dashboard – SRAS</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="css/dashboard.css"/>
+  <link rel="stylesheet" href="css/animation.css"/>
+  <link rel="stylesheet" href="css/cinematic.css"/>
+</head>
+<body data-cinematic="on">
+  <canvas id="bg3d"></canvas>
+
+  <div class="dash-layout">
+    <aside class="sidebar">
+      <div class="sidebar-logo"><div class="logo-icon"><i class="fa-solid fa-bolt"></i></div><span>SRAS</span></div>
+      <nav class="sidebar-nav"></nav>
+      <div class="sidebar-footer">
+        <div class="sidebar-user">
+          <div class="avatar user-avatar-text">N</div>
+          <div class="user-info"><div class="user-name">NGO Admin</div><div class="user-role"><i class="fa-solid fa-building"></i> NGO</div></div>
+        </div>
+      </div>
+    </aside>
+    <div class="sidebar-overlay"></div>
+
+    <main class="dash-main">
+      <div class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn"><i class="fa-solid fa-bars"></i></button>
+          <div style="margin-left:8px"><h1>NGO Dashboard</h1><p>Create tasks, manage operations, and track impact</p></div>
+        </div>
+        <div class="topbar-actions">
+          <a href="analytics.html" class="btn btn-ghost btn-sm"><i class="fa-solid fa-chart-pie"></i> Analytics</a>
+          <button class="btn btn-danger btn-sm" data-action="logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+          <div class="avatar user-avatar-text">N</div>
+        </div>
+      </div>
+
+      <div class="dash-content">
+        <div class="grid-2" style="margin-bottom:24px">
+          <div class="panel reveal cin-glass">
+            <div class="panel-header"><h3 class="panel-title">Create Task</h3></div>
+            <div class="panel-body">
+              <form id="ngoCreateTask">
+                <div class="form-group">
+                  <label class="form-label">Task Title</label>
+                  <input id="ngoTitle" class="form-input" required/>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Location</label>
+                  <input id="ngoLocation" class="form-input" required/>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Priority</label>
+                  <select id="ngoPriority" class="form-select">
+                    <option value="low">Low</option>
+                    <option value="medium">Medium</option>
+                    <option value="high" selected>High</option>
+                    <option value="urgent">Urgent</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Skills (comma separated)</label>
+                  <input id="ngoSkills" class="form-input" placeholder="Medical, First Aid, Logistics"/>
+                </div>
+                <div style="display:flex;gap:10px;align-items:center">
+                  <button class="btn btn-primary" type="submit"><i class="fa-solid fa-plus"></i> Create Task</button>
+                  <a href="tasks.html" class="btn btn-ghost"><i class="fa-solid fa-list-check"></i> Manage Tasks</a>
+                </div>
+              </form>
+            </div>
+          </div>
+
+          <div class="panel reveal cin-glass">
+            <div class="panel-header"><h3 class="panel-title">Impact Snapshot</h3></div>
+            <div class="panel-body">
+              <div class="grid-2">
+                <div class="stat-card" style="padding:18px">
+                  <div class="stat-icon green"><i class="fa-solid fa-circle-check"></i></div>
+                  <div class="stat-value" data-counter="284">0</div>
+                  <div class="stat-label">Tasks Completed</div>
+                </div>
+                <div class="stat-card blue" style="padding:18px">
+                  <div class="stat-icon blue"><i class="fa-solid fa-user"></i></div>
+                  <div class="stat-value" data-counter="1240">0</div>
+                  <div class="stat-label">Active Volunteers</div>
+                </div>
+              </div>
+              <div class="divider"></div>
+              <p style="color:var(--text-secondary);font-size:13px;margin:0">For deep insights, open the full analytics dashboard.</p>
+              <div style="margin-top:12px">
+                <a href="analytics.html" class="btn btn-secondary"><i class="fa-solid fa-chart-pie"></i> View Analytics</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel reveal cin-glass">
+          <div class="panel-header"><h3 class="panel-title">Manage Tasks</h3></div>
+          <div class="panel-body" id="ngoTasks"></div>
+        </div>
+
+        <div class="panel cin-glass" id="smartMatchPanel" style="margin-top:14px;border:1px solid rgba(0,255,157,0.28)">
+          <div class="panel-header">
+            <h3 class="panel-title"><i class="fa-solid fa-wand-magic-sparkles"></i> Smart Matching (AI + Skills)</h3>
+          </div>
+          <div class="panel-body">
+            <div id="smartMatchContainer">
+              <p style="color:var(--text-secondary);font-size:13px;margin:0">Preparing smart matches...</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- CDNs for cinematic stack on all pages -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.45/bundled/lenis.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.min.js"></script>
+
+  <script src="js/supabaseClient.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/cinematic.js"></script>
+  <script src="js/supabaseApi.js"></script>
+  <script>
+    window.SRAS_GEMINI_API_KEY = 'AIzaSyDwkTdSxXtdNIODF1JcMrnK7-z9-frZ7GE';
+  </script>
+  <script src="js/smart-matching.js"></script>
+  <script>
+    function renderNgoTasks() {
+      const wrap = document.getElementById('ngoTasks');
+      if (!wrap) return;
+
+      window.SRAS_API.fetchTasks().then((tasks) => {
+        const me = window.SRAS?.getUser?.();
+        const mine = (tasks || []).filter(t => !!me?.id ? true : true); // UI list shows recent; RLS ensures ownership for edit/delete
+
+        wrap.innerHTML = mine.slice(0, 10).map(t => `
+        <div class="card reveal cin-glass" style="padding:16px;margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start">
+            <div>
+              <div style="font-weight:700">${t.title}</div>
+              <div style="font-size:13px;color:var(--text-secondary);margin-top:4px">
+                <i class="fa-solid fa-location-dot"></i> ${t.location}
+                &nbsp;·&nbsp;<span class="badge badge-${t.priority === 'urgent' ? 'red' : t.priority === 'high' ? 'yellow' : t.priority === 'medium' ? 'blue' : 'gray'}">${t.priority}</span>
+                &nbsp;·&nbsp;<span class="badge badge-${t.status === 'active' ? 'green' : t.status === 'open' ? 'blue' : 'gray'}">${t.status}</span>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-ghost btn-sm" data-edit="${t.id}"><i class="fa-solid fa-pen"></i> Edit</button>
+              <button class="btn btn-danger btn-sm" data-del="${t.id}"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      wrap.querySelectorAll('[data-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-del');
+          if (!confirm('Delete this task?')) return;
+          window.SRAS_API.deleteTask(id).then(() => {
+            window.SRAS?.showToast('Task deleted', 'info');
+            renderNgoTasks();
+            window.SRAS_SMART_MATCH?.render?.();
+          }).catch((e) => window.SRAS?.showToast(e?.message || 'Delete failed', 'error'));
+        });
+      });
+
+      wrap.querySelectorAll('[data-edit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('data-edit');
+          const t = (tasks || []).find(x => x.id === id);
+          if (!t) return;
+          document.getElementById('ngoTitle').value = t.title;
+          document.getElementById('ngoLocation').value = t.location;
+          document.getElementById('ngoPriority').value = t.priority;
+          document.getElementById('ngoSkills').value = (t.skills || []).join(', ');
+          window.SRAS?.showToast('Loaded into form for editing', 'info');
+          document.getElementById('ngoCreateTask').setAttribute('data-editing-id', id);
+        });
+      });
+      }).catch(() => {
+        wrap.innerHTML = '<p style="color:var(--text-muted);font-size:13px">Could not load tasks yet.</p>';
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderNgoTasks();
+      document.getElementById('ngoCreateTask')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const editingId = e.target.getAttribute('data-editing-id');
+        const payload = {
+          title: document.getElementById('ngoTitle').value,
+          location: document.getElementById('ngoLocation').value,
+          priority: document.getElementById('ngoPriority').value,
+          skills: (document.getElementById('ngoSkills').value || '').split(',').map(s => s.trim()).filter(Boolean),
+          volunteers: 3,
+          status: 'open'
+        };
+
+        const action = editingId
+          ? window.SRAS_API.updateTask(editingId, payload)
+          : window.SRAS_API.createTask(payload);
+
+        action.then(() => {
+          window.SRAS?.showToast(editingId ? 'Task updated' : 'Task created', 'success');
+          e.target.reset();
+          e.target.removeAttribute('data-editing-id');
+          renderNgoTasks();
+          window.SRAS_SMART_MATCH?.render?.();
+        }).catch((err) => {
+          window.SRAS?.showToast(err?.message || 'Failed to save task', 'error');
+        });
+      });
+
+      window.SRAS_SMART_MATCH?.render?.();
+      setTimeout(() => {
+        // Re-run once to protect against delayed auth hydration or late DOM changes.
+        window.SRAS_SMART_MATCH?.render?.();
+      }, 1200);
+    });
+  </script>
+  <style>
+    @keyframes smartMatchFadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</body>
+</html>

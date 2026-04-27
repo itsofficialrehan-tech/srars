@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="sras-access" content="volunteer"/>
+<title>Live Map – SRAS</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<link rel="stylesheet" href="css/style.css"/>
+<link rel="stylesheet" href="css/dashboard.css"/>
+<link rel="stylesheet" href="css/animation.css"/>
+<link rel="stylesheet" href="css/cinematic.css"/>
+<style>
+.map-wrap {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 20px;
+  height: calc(100vh - 130px);
+}
+
+#mapContainer {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  position: relative;
+  overflow: hidden;
+  min-height: 500px;
+}
+
+.map-bg {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 30% 40%, rgba(0,210,120,0.04) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 80% at 70% 60%, rgba(0,180,255,0.03) 0%, transparent 50%),
+    var(--bg-secondary);
+}
+
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+  background: #0a1220;
+}
+
+.map-pin-glow {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0 rgba(0, 210, 120, 0.45);
+  animation: mapPulse 1.8s infinite;
+}
+
+.map-pin-glow.urgent {
+  background: #ff4d6d;
+  box-shadow: 0 0 0 0 rgba(255, 77, 109, 0.45);
+}
+
+.map-pin-glow.high { background: #ffc947; }
+.map-pin-glow.medium { background: #00b4ff; }
+.map-pin-glow.low { background: #00d278; }
+
+@keyframes mapPulse {
+  0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0,210,120,0.4); }
+  70% { transform: scale(1.2); box-shadow: 0 0 0 14px rgba(0,210,120,0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0,210,120,0); }
+}
+
+.map-pins-area {
+  position: absolute; inset: 0;
+  transform-origin: center;
+  transition: transform 0.3s ease;
+}
+
+.map-pin {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  cursor: pointer;
+  z-index: 10;
+}
+
+.pin-marker {
+  width: 38px; height: 38px;
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+  border: 2px solid rgba(0,0,0,0.2);
+  transition: all 0.2s;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+}
+
+.pin-marker > * { transform: rotate(45deg); }
+
+.map-pin:hover .pin-marker { transform: rotate(-45deg) scale(1.2); }
+
+.pin-ripple {
+  position: absolute; bottom: -8px; left: 50%;
+  transform: translateX(-50%);
+  width: 20px; height: 20px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  animation: ripple 2s ease-out infinite;
+}
+
+.map-overlay-btns {
+  position: absolute; right: 16px; top: 16px; z-index: 20;
+  display: flex; flex-direction: column; gap: 8px;
+}
+
+.map-info {
+  position: absolute; bottom: 16px; left: 16px; z-index: 20;
+  background: var(--bg-card); border: 1px solid var(--border);
+  padding: 8px 14px; border-radius: 20px;
+}
+
+/* Sidebar panel */
+.map-sidebar { overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+
+.map-legend-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.legend-dot {
+  width: 12px; height: 12px; border-radius: 50%;
+}
+
+.vol-list-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  transition: background 0.2s; cursor: pointer;
+}
+
+.vol-list-item:hover { background: var(--bg-card-hover); }
+
+@media(max-width:900px) {
+  .map-wrap { grid-template-columns: 1fr; height: auto; }
+  #mapContainer { min-height: 360px; }
+}
+</style>
+</head>
+<body data-cinematic="on">
+<canvas id="bg3d"></canvas>
+<div class="dash-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon"><i class="fa-solid fa-bolt"></i></div><span>SRAS</span></div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section-label">Main</div>
+      <a href="dashboard.html"><span class="nav-icon"><i class="fa-solid fa-chart-line"></i></span> Dashboard</a>
+      <a href="tasks.html"><span class="nav-icon"><i class="fa-solid fa-list-check"></i></span> Tasks</a>
+      <a href="matching.html"><span class="nav-icon"><i class="fa-solid fa-robot"></i></span> Smart Match</a>
+      <a href="map.html" class="active"><span class="nav-icon"><i class="fa-solid fa-location-dot"></i></span> Live Map</a>
+      <a href="analytics.html"><span class="nav-icon"><i class="fa-solid fa-chart-pie"></i></span> Analytics</a>
+      <div class="sidebar-section-label">More</div>
+      <a href="demo.html"><span class="nav-icon"><i class="fa-solid fa-circle-play"></i></span> Demo</a>
+      <a href="contact.html"><span class="nav-icon"><i class="fa-solid fa-envelope"></i></span> Contact</a>
+      <a href="index.html"><span class="nav-icon"><i class="fa-solid fa-house"></i></span> Home</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar user-avatar-text">D</div>
+        <div class="user-info"><div class="user-name">Demo User</div><div class="user-role"><i class="fa-solid fa-hands-helping"></i> Volunteer</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-overlay"></div>
+
+  <main class="dash-main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="mobile-menu-btn"><i class="fa-solid fa-bars"></i></button>
+        <div style="margin-left:8px">
+          <h1>Live Map</h1>
+          <p>Real-time view of tasks and volunteers across Maharashtra</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost btn-sm active" data-map-filter="all" style="border-color:var(--accent);color:var(--accent)">All</button>
+          <button class="btn btn-ghost btn-sm" data-map-filter="high"><i class="fa-solid fa-arrow-up"></i> High</button>
+          <button class="btn btn-ghost btn-sm" data-map-filter="medium"><i class="fa-solid fa-minus"></i> Medium</button>
+          <button class="btn btn-ghost btn-sm" data-map-filter="low"><i class="fa-solid fa-arrow-down"></i> Low</button>
+        </div>
+        <select class="form-select" id="distanceFilter" style="width:auto;padding:8px 10px">
+          <option value="all">All Distances</option>
+          <option value="5">Within 5 km</option>
+          <option value="15">Within 15 km</option>
+          <option value="30">Within 30 km</option>
+        </select>
+        <select class="form-select" id="taskTypeFilter" style="width:auto;padding:8px 10px">
+          <option value="all">All Task Types</option>
+          <option value="medical">Medical</option>
+          <option value="logistics">Logistics</option>
+          <option value="education">Education</option>
+          <option value="relief">Relief</option>
+        </select>
+        <a href="dashboard.html" class="btn btn-ghost btn-sm"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+        <button class="btn btn-danger btn-sm" data-action="logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+        <div class="avatar user-avatar-text">D</div>
+      </div>
+    </div>
+
+    <div class="dash-content" style="padding-bottom:0">
+      <!-- QUICK STATS -->
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px">
+        <div class="card" style="padding:12px 20px;display:flex;align-items:center;gap:10px">
+          <span style="font-size:18px;color:var(--accent2)"><i class="fa-solid fa-list-check"></i></span>
+          <div>
+            <div style="font-size:18px;font-weight:700;font-family:'Syne',sans-serif" id="mapTaskCount">3</div>
+            <div style="font-size:11px;color:var(--text-muted)">Active Tasks</div>
+          </div>
+        </div>
+        <div class="card" style="padding:12px 20px;display:flex;align-items:center;gap:10px">
+          <span style="font-size:18px;color:var(--accent)"><i class="fa-solid fa-user-group"></i></span>
+          <div>
+            <div style="font-size:18px;font-weight:700;font-family:'Syne',sans-serif" id="mapVolCount">3</div>
+            <div style="font-size:11px;color:var(--text-muted)">Available Volunteers</div>
+          </div>
+        </div>
+        <div class="card" style="padding:12px 20px;display:flex;align-items:center;gap:10px">
+          <span style="font-size:18px;color:var(--accent2)"><i class="fa-solid fa-satellite-dish"></i></span>
+          <div>
+            <div style="font-size:18px;font-weight:700;font-family:'Syne',sans-serif;color:var(--accent)">LIVE</div>
+            <div style="font-size:11px;color:var(--text-muted)">Real-time Updates</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="map-wrap">
+        <div id="mapContainer">
+          <!-- Populated by JS -->
+        </div>
+
+        <div class="map-sidebar">
+          <!-- LEGEND -->
+          <div class="panel">
+            <div class="panel-header">
+              <h3 class="panel-title">Legend</h3>
+            </div>
+            <div class="panel-body">
+              <div class="map-legend-item">
+                <div class="legend-dot" style="background:#ff4d6d"></div>
+                <span style="font-size:13px">Urgent Tasks</span>
+              </div>
+              <div class="map-legend-item">
+                <div class="legend-dot" style="background:#ffc947"></div>
+                <span style="font-size:13px">High Priority Tasks</span>
+              </div>
+              <div class="map-legend-item">
+                <div class="legend-dot" style="background:#00b4ff"></div>
+                <span style="font-size:13px">Medium Tasks</span>
+              </div>
+              <div class="map-legend-item" style="border:none">
+                <div class="legend-dot" style="background:#00d278"></div>
+                <span style="font-size:13px">Available Volunteers</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- VOLUNTEER LIST -->
+          <div class="panel">
+            <div class="panel-header">
+              <h3 class="panel-title">Nearby Volunteers</h3>
+            </div>
+            <div class="panel-body" style="padding:12px">
+              <div class="vol-list-item" onclick="window.location.href='profile.html'">
+                <div class="avatar" style="width:36px;height:36px;font-size:14px">P</div>
+                <div style="flex:1;min-width:0">
+                  <p style="font-size:13px;font-weight:600">Priya Sharma</p>
+                  <p style="font-size:11px;color:var(--text-muted)">Medical · Pune · 2.1 km</p>
+                </div>
+                <span class="badge badge-green" style="font-size:10px">Free</span>
+              </div>
+              <div class="vol-list-item" onclick="window.location.href='profile.html'">
+                <div class="avatar" style="width:36px;height:36px;font-size:14px;background:linear-gradient(135deg,#00b4ff,#a855f7)">R</div>
+                <div style="flex:1;min-width:0">
+                  <p style="font-size:13px;font-weight:600">Rahul Mehta</p>
+                  <p style="font-size:11px;color:var(--text-muted)">Logistics · Mumbai · 0.8 km</p>
+                </div>
+                <span class="badge badge-green" style="font-size:10px">Free</span>
+              </div>
+              <div class="vol-list-item" onclick="window.location.href='profile.html'">
+                <div class="avatar" style="width:36px;height:36px;font-size:14px;background:linear-gradient(135deg,#ffc947,#ff4d6d)">K</div>
+                <div style="flex:1;min-width:0">
+                  <p style="font-size:13px;font-weight:600">Kiran Joshi</p>
+                  <p style="font-size:11px;color:var(--text-muted)">Physical · Nashik · 4.5 km</p>
+                </div>
+                <span class="badge badge-green" style="font-size:10px">Free</span>
+              </div>
+              <div class="vol-list-item">
+                <div class="avatar" style="width:36px;height:36px;font-size:14px;background:linear-gradient(135deg,#a855f7,#ec4899)">A</div>
+                <div style="flex:1;min-width:0">
+                  <p style="font-size:13px;font-weight:600">Ananya Patel</p>
+                  <p style="font-size:11px;color:var(--text-muted)">Teaching · Pune</p>
+                </div>
+                <span class="badge badge-gray" style="font-size:10px">Busy</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.45/bundled/lenis.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script src="js/supabaseClient.js"></script>
+<script src="js/app.js"></script>
+<script src="js/cinematic.js"></script>
+<script src="js/supabaseApi.js"></script>
+<script src="js/map.js"></script>
+</body>
+</html>

@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="sras-access" content="ngo"/>
+<title>Analytics – SRAS</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+<link rel="stylesheet" href="css/style.css"/>
+<link rel="stylesheet" href="css/dashboard.css"/>
+<link rel="stylesheet" href="css/animation.css"/>
+<link rel="stylesheet" href="css/cinematic.css"/>
+</head>
+<body data-cinematic="on">
+<canvas id="bg3d"></canvas>
+<div class="dash-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon"><i class="fa-solid fa-bolt"></i></div><span>SRAS</span></div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section-label">Main</div>
+      <a href="dashboard.html"><span class="nav-icon"><i class="fa-solid fa-chart-line"></i></span> Dashboard</a>
+      <a href="tasks.html"><span class="nav-icon"><i class="fa-solid fa-list-check"></i></span> Tasks</a>
+      <a href="matching.html"><span class="nav-icon"><i class="fa-solid fa-robot"></i></span> Smart Match</a>
+      <a href="map.html"><span class="nav-icon"><i class="fa-solid fa-location-dot"></i></span> Live Map</a>
+      <a href="analytics.html" class="active"><span class="nav-icon"><i class="fa-solid fa-chart-pie"></i></span> Analytics</a>
+      <div class="sidebar-section-label">More</div>
+      <a href="demo.html"><span class="nav-icon"><i class="fa-solid fa-circle-play"></i></span> Demo</a>
+      <a href="contact.html"><span class="nav-icon"><i class="fa-solid fa-envelope"></i></span> Contact</a>
+      <a href="index.html"><span class="nav-icon"><i class="fa-solid fa-house"></i></span> Home</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar user-avatar-text">D</div>
+        <div class="user-info"><div class="user-name">Demo User</div><div class="user-role"><i class="fa-solid fa-building"></i> NGO</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-overlay"></div>
+
+  <main class="dash-main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="mobile-menu-btn"><i class="fa-solid fa-bars"></i></button>
+        <div style="margin-left:8px">
+          <h1>Analytics</h1>
+          <p>Track impact and performance metrics</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <select class="form-select" style="width:auto;padding:8px 12px;font-size:13px">
+          <option>Last 12 Months</option>
+          <option>Last 6 Months</option>
+          <option>Last 30 Days</option>
+        </select>
+        <button class="btn btn-ghost btn-sm" onclick="window.SRAS?.showToast('Report exported!', 'success')"><i class="fa-solid fa-file-arrow-down"></i> Export</button>
+        <a href="dashboard.html" class="btn btn-ghost btn-sm"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+        <button class="btn btn-danger btn-sm" data-action="logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+        <div class="avatar user-avatar-text">D</div>
+      </div>
+    </div>
+
+    <div class="dash-content">
+      <!-- TOP STATS -->
+      <div class="grid-4" style="margin-bottom:28px">
+        <div class="stat-card reveal">
+          <div class="stat-icon green"><i class="fa-solid fa-circle-check"></i></div>
+          <div class="stat-value" id="an-tasks">0</div>
+          <div class="stat-label">Tasks Completed</div>
+          <div class="stat-change up">↑ 32% this year</div>
+        </div>
+        <div class="stat-card blue reveal">
+          <div class="stat-icon blue"><i class="fa-solid fa-user-group"></i></div>
+          <div class="stat-value" id="an-volunteers">0</div>
+          <div class="stat-label">Active Volunteers</div>
+          <div class="stat-change up">↑ 18% growth</div>
+        </div>
+        <div class="stat-card reveal">
+          <div class="stat-icon green"><i class="fa-solid fa-building"></i></div>
+          <div class="stat-value" id="an-ngos">0</div>
+          <div class="stat-label">NGO Partners</div>
+          <div class="stat-change up">↑ 12 new this month</div>
+        </div>
+        <div class="stat-card yellow reveal">
+          <div class="stat-icon yellow"><i class="fa-solid fa-city"></i></div>
+          <div class="stat-value" id="an-cities">0</div>
+          <div class="stat-label">Cities Covered</div>
+          <div class="stat-change up">↑ 4 new cities</div>
+        </div>
+      </div>
+
+      <!-- CHARTS ROW 1 -->
+      <div class="grid-2" style="margin-bottom:24px">
+        <div class="panel reveal">
+          <div class="panel-header">
+            <h3 class="panel-title">Tasks Completed Monthly</h3>
+            <span class="badge badge-green">2025</span>
+          </div>
+          <div class="panel-body">
+            <canvas id="tasksChart" width="500" height="220" style="width:100%;height:auto"></canvas>
+          </div>
+        </div>
+        <div class="panel reveal">
+          <div class="panel-header">
+            <h3 class="panel-title">Volunteer Growth</h3>
+            <span class="badge badge-blue">2025</span>
+          </div>
+          <div class="panel-body">
+            <canvas id="volunteerChart" width="500" height="220" style="width:100%;height:auto"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- CHARTS ROW 2 -->
+      <div class="grid-2" style="margin-bottom:24px">
+        <div class="panel reveal">
+          <div class="panel-header">
+            <h3 class="panel-title">Task Categories</h3>
+            <span class="badge badge-gray">Distribution</span>
+          </div>
+          <div class="panel-body" style="display:flex;justify-content:center">
+            <canvas id="categoryChart" width="400" height="280" style="width:100%;max-width:380px;height:auto"></canvas>
+          </div>
+        </div>
+        <div class="panel reveal">
+          <div class="panel-header">
+            <h3 class="panel-title">Avg Response Time (hrs)</h3>
+            <span class="badge badge-yellow">Improving</span>
+          </div>
+          <div class="panel-body">
+            <canvas id="responseChart" width="500" height="220" style="width:100%;height:auto"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOP VOLUNTEERS TABLE -->
+      <div class="panel reveal">
+        <div class="panel-header">
+          <h3 class="panel-title"><i class="fa-solid fa-trophy"></i> Top Performers</h3>
+          <button class="btn btn-ghost btn-sm">View All</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Volunteer</th><th>Tasks Done</th><th>Skills</th><th>Rating</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="badge badge-yellow"><i class="fa-solid fa-medal"></i> 1</span></td>
+                <td><div style="display:flex;align-items:center;gap:10px"><div class="avatar" style="width:32px;height:32px;font-size:12px">A</div><div><p style="font-size:14px;font-weight:500;color:var(--text-primary)">Ananya Patel</p><p style="font-size:12px">Pune</p></div></div></td>
+                <td style="color:var(--accent);font-weight:600">15</td>
+                <td><span class="badge badge-green">Teaching</span></td>
+                <td>⭐ 4.9</td>
+                <td><span class="badge badge-blue">Active</span></td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-gray"><i class="fa-solid fa-medal"></i> 2</span></td>
+                <td><div style="display:flex;align-items:center;gap:10px"><div class="avatar" style="width:32px;height:32px;font-size:12px">P</div><div><p style="font-size:14px;font-weight:500;color:var(--text-primary)">Priya Sharma</p><p style="font-size:12px">Pune</p></div></div></td>
+                <td style="color:var(--accent);font-weight:600">12</td>
+                <td><span class="badge badge-green">Medical</span></td>
+                <td>⭐ 4.8</td>
+                <td><span class="badge badge-green">Available</span></td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-gray"><i class="fa-solid fa-medal"></i> 3</span></td>
+                <td><div style="display:flex;align-items:center;gap:10px"><div class="avatar" style="width:32px;height:32px;font-size:12px;background:linear-gradient(135deg,#ffc947,#ff4d6d)">M</div><div><p style="font-size:14px;font-weight:500;color:var(--text-primary)">Meera Singh</p><p style="font-size:12px">Aurangabad</p></div></div></td>
+                <td style="color:var(--accent);font-weight:600">10</td>
+                <td><span class="badge badge-blue">Logistics</span></td>
+                <td>⭐ 4.7</td>
+                <td><span class="badge badge-green">Available</span></td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-gray">4</span></td>
+                <td><div style="display:flex;align-items:center;gap:10px"><div class="avatar" style="width:32px;height:32px;font-size:12px;background:linear-gradient(135deg,#00b4ff,#a855f7)">R</div><div><p style="font-size:14px;font-weight:500;color:var(--text-primary)">Rahul Mehta</p><p style="font-size:12px">Mumbai</p></div></div></td>
+                <td style="color:var(--accent);font-weight:600">8</td>
+                <td><span class="badge badge-green">Logistics</span></td>
+                <td>⭐ 4.6</td>
+                <td><span class="badge badge-green">Available</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.45/bundled/lenis.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.min.js"></script>
+<script src="js/app.js"></script>
+<script src="js/cinematic.js"></script>
+<script src="js/analytics.js"></script>
+</body>
+</html>

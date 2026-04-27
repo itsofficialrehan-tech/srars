@@ -1,0 +1,173 @@
+/* SRAS Cinematic Layer (shared across pages)
+   - Uses existing design tokens from style.css
+   - Safe: pure enhancements; no layout breaking assumptions
+*/
+
+:root {
+  --cin-neon-a: rgba(0, 210, 120, 0.55);
+  --cin-neon-b: rgba(0, 180, 255, 0.55);
+  --cin-neon-c: rgba(168, 85, 247, 0.45);
+}
+
+/* Background atmosphere */
+body[data-cinematic='on'] {
+  background:
+    radial-gradient(1200px 700px at 12% 8%, rgba(0,180,255,0.12), transparent 55%),
+    radial-gradient(900px 600px at 80% 18%, rgba(0,210,120,0.14), transparent 55%),
+    radial-gradient(800px 600px at 60% 85%, rgba(168,85,247,0.12), transparent 55%),
+    var(--bg-primary);
+}
+
+/* Make the 3D canvas a true background (prevents layout gaps) */
+#bg3d {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.95;
+}
+
+.dash-layout,
+.cin-wrap,
+main,
+nav.navbar {
+  position: relative;
+  z-index: 3;
+}
+
+.sidebar {
+  z-index: 5;
+}
+
+.cin-glass {
+  border: 1px solid rgba(255,255,255,0.09);
+  background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+  box-shadow: 0 30px 90px rgba(0,0,0,0.55);
+  backdrop-filter: blur(18px);
+}
+
+/* Improve readability + hierarchy on cinematic pages */
+body[data-cinematic='on'] h1,
+body[data-cinematic='on'] h2,
+body[data-cinematic='on'] h3 {
+  color: var(--text-primary);
+  font-weight: 800;
+}
+
+body[data-cinematic='on'] p,
+body[data-cinematic='on'] .section-subtitle,
+body[data-cinematic='on'] .topbar-left p {
+  color: rgba(238,242,247,0.78);
+}
+
+body[data-cinematic='on'] .panel,
+body[data-cinematic='on'] .stat-card,
+body[data-cinematic='on'] .card {
+  background: linear-gradient(135deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+  border: 1px solid rgba(255,255,255,0.10);
+  box-shadow: 0 24px 70px rgba(0,0,0,0.55);
+  backdrop-filter: blur(18px);
+}
+
+body[data-cinematic='on'] .topbar {
+  background: rgba(8,12,16,0.68);
+  backdrop-filter: blur(18px);
+}
+
+/* Reduce awkward top spacing (clean start under topbar) */
+body[data-cinematic='on'] .dash-content {
+  padding-top: 22px;
+}
+
+.cin-noise {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.14;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.33'/%3E%3C/svg%3E");
+}
+
+.cin-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  background:
+    radial-gradient(1200px 700px at 50% 30%, rgba(255,255,255,0.05), transparent 60%),
+    radial-gradient(900px 600px at 50% 80%, rgba(0,0,0,0.35), transparent 55%),
+    radial-gradient(circle at 50% 50%, transparent 45%, rgba(0,0,0,0.55) 100%);
+}
+
+/* Cursor glow */
+.cin-cursor-dot,
+.cin-cursor-halo {
+  position: fixed;
+  left: 0;
+  top: 0;
+  border-radius: 999px;
+  pointer-events: none;
+  transform: translate3d(-50%, -50%, 0);
+  mix-blend-mode: screen;
+  z-index: 9998;
+  opacity: 0.9;
+}
+.cin-cursor-dot {
+  width: 26px;
+  height: 26px;
+  z-index: 9999;
+  background: radial-gradient(circle, rgba(0,210,120,0.55), rgba(0,210,120,0) 62%);
+  filter: blur(1px);
+}
+.cin-cursor-halo {
+  width: 170px;
+  height: 170px;
+  background: radial-gradient(circle, rgba(0,180,255,0.11), rgba(0,180,255,0) 60%);
+  filter: blur(6px);
+}
+@media (hover: none) {
+  .cin-cursor-dot, .cin-cursor-halo { display: none; }
+}
+
+/* Stronger hover polish */
+body[data-cinematic='on'] .card:hover {
+  box-shadow: var(--shadow-accent), 0 24px 36px rgba(0,0,0,0.3);
+  transform: translateY(-9px) scale(1.01);
+}
+
+/* More animation utilities (kept performant) */
+@keyframes cinFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+@keyframes cinPulseNeon {
+  0%, 100% { box-shadow: 0 0 0 rgba(0,210,120,0.0); }
+  50% { box-shadow: 0 0 28px rgba(0,210,120,0.20); }
+}
+@keyframes cinShine {
+  from { transform: translateX(-120%) skewX(-12deg); opacity: 0; }
+  30% { opacity: 0.45; }
+  to { transform: translateX(120%) skewX(-12deg); opacity: 0; }
+}
+
+.cin-float { animation: cinFloat 4.2s ease-in-out infinite; }
+.cin-pulse { animation: cinPulseNeon 2.4s ease-in-out infinite; }
+
+.cin-shine {
+  position: relative;
+  overflow: hidden;
+}
+.cin-shine::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 60%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+  animation: cinShine 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+

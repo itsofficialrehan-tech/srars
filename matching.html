@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<meta name="sras-access" content="both"/>
+<title>Smart Matching – SRAS</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+<link rel="stylesheet" href="css/style.css"/>
+<link rel="stylesheet" href="css/dashboard.css"/>
+<link rel="stylesheet" href="css/animation.css"/>
+<link rel="stylesheet" href="css/cinematic.css"/>
+<style>
+/* ── MATCHING CANVAS ── */
+.matching-arena {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 40px;
+  position: relative;
+  overflow: hidden;
+  min-height: 420px;
+}
+
+.matching-arena::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 50%, rgba(0,210,120,0.04) 0%, transparent 70%);
+}
+
+.match-columns {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 0; align-items: center;
+  position: relative; z-index: 1;
+}
+
+.match-col-title {
+  text-align: center;
+  font-size: 12px; font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase; letter-spacing: 0.1em;
+  margin-bottom: 20px;
+}
+
+/* Nodes */
+.match-node {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  display: flex; align-items: center; gap: 12px;
+  transition: all 0.4s cubic-bezier(0.16,1,0.3,1);
+  cursor: default;
+}
+
+.match-node.matched {
+  border-color: var(--border-accent);
+  background: var(--accent-glow);
+  box-shadow: var(--shadow-accent);
+  transform: scale(1.02);
+}
+
+.match-node.volunteer.matched {
+  border-color: rgba(0,180,255,0.3);
+  background: rgba(0,180,255,0.06);
+  box-shadow: 0 0 30px rgba(0,180,255,0.1);
+}
+
+.node-icon {
+  width: 36px; height: 36px; border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; flex-shrink: 0;
+}
+
+.node-name { font-size: 13px; font-weight: 600; }
+.node-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+/* Connection lines area */
+.match-center {
+  width: 160px; position: relative;
+  display: flex; flex-direction: column; justify-content: center; align-items: center;
+  gap: 0;
+  align-self: stretch;
+}
+
+.match-line {
+  height: 2px;
+  background: linear-gradient(90deg, var(--border-accent), rgba(0,180,255,0.3));
+  width: 0;
+  border-radius: 1px;
+  transition: width 0.6s ease;
+  margin: 20px 0;
+  position: relative;
+}
+
+.match-line.active { width: 100%; }
+
+.match-score {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  background: var(--bg-card);
+  border: 1px solid var(--border-accent);
+  padding: 3px 8px; border-radius: 20px;
+  font-size: 11px; font-weight: 700; color: var(--accent);
+  display: none; white-space: nowrap;
+  box-shadow: 0 0 12px rgba(0,210,120,0.2);
+}
+
+.match-center-label {
+  text-align: center;
+  font-size: 11px; color: var(--text-muted);
+  padding: 8px 12px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  position: sticky;
+}
+
+/* Status bar */
+.match-status-bar {
+  display: flex; align-items: center; gap: 16px;
+  padding: 16px 24px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 24px;
+}
+
+.match-status-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--text-muted);
+  transition: background 0.3s;
+}
+
+.match-status-dot.active { background: var(--accent); animation: pulse-glow 1.5s infinite; }
+
+/* Results */
+#matchResults { display: none; margin-top: 28px; }
+
+@media(max-width:768px) {
+  .match-columns { grid-template-columns: 1fr; }
+  .match-center { display: none; }
+}
+</style>
+</head>
+<body data-cinematic="on">
+<canvas id="bg3d"></canvas>
+<div class="dash-layout">
+  <aside class="sidebar">
+    <div class="sidebar-logo"><div class="logo-icon"><i class="fa-solid fa-bolt"></i></div><span>SRAS</span></div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section-label">Main</div>
+      <a href="dashboard.html"><span class="nav-icon"><i class="fa-solid fa-chart-line"></i></span> Dashboard</a>
+      <a href="tasks.html"><span class="nav-icon"><i class="fa-solid fa-list-check"></i></span> Tasks</a>
+      <a href="matching.html" class="active"><span class="nav-icon"><i class="fa-solid fa-robot"></i></span> Smart Match</a>
+      <a href="map.html"><span class="nav-icon"><i class="fa-solid fa-location-dot"></i></span> Live Map</a>
+      <a href="analytics.html"><span class="nav-icon"><i class="fa-solid fa-chart-pie"></i></span> Analytics</a>
+      <div class="sidebar-section-label">More</div>
+      <a href="demo.html"><span class="nav-icon"><i class="fa-solid fa-circle-play"></i></span> Demo</a>
+      <a href="contact.html"><span class="nav-icon"><i class="fa-solid fa-envelope"></i></span> Contact</a>
+      <a href="index.html"><span class="nav-icon"><i class="fa-solid fa-house"></i></span> Home</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="sidebar-user">
+        <div class="avatar user-avatar-text">D</div>
+        <div class="user-info"><div class="user-name">Demo User</div><div class="user-role"><i class="fa-solid fa-building"></i> NGO</div></div>
+      </div>
+    </div>
+  </aside>
+  <div class="sidebar-overlay"></div>
+
+  <main class="dash-main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="mobile-menu-btn"><i class="fa-solid fa-bars"></i></button>
+        <div style="margin-left:8px">
+          <h1>Smart Matching</h1>
+          <p>AI-powered volunteer-to-task allocation engine</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <a href="dashboard.html" class="btn btn-ghost btn-sm"><i class="fa-solid fa-gauge-high"></i> Dashboard</a>
+        <button class="btn btn-danger btn-sm" data-action="logout"><i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+        <div class="avatar user-avatar-text">D</div>
+      </div>
+    </div>
+
+    <div class="dash-content">
+      <!-- HOW IT WORKS -->
+      <div id="matchCriteria" class="grid-4" style="margin-bottom:28px">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- STATUS BAR -->
+      <div class="match-status-bar reveal">
+        <div class="match-status-dot active" id="matchDot"></div>
+        <span id="matchStatus" style="font-size:14px;font-weight:500">Ready to match...</span>
+        <div style="margin-left:auto;display:flex;gap:10px">
+          <button id="resetMatchBtn" class="btn btn-ghost btn-sm"><i class="fa-solid fa-rotate-left"></i> Reset</button>
+          <button id="runMatchBtn" class="btn btn-primary"><i class="fa-solid fa-play"></i> Run Smart Match</button>
+        </div>
+      </div>
+
+      <!-- MATCHING ARENA -->
+      <div class="matching-arena reveal">
+        <div class="match-columns">
+          <!-- TASKS -->
+          <div>
+            <div class="match-col-title"><i class="fa-solid fa-list-check"></i> Open Tasks</div>
+            <div class="match-node task" id="node-t1">
+              <div class="node-icon" style="background:rgba(255,77,109,0.1)"><i class="fa-solid fa-kit-medical" style="color:#ff4d6d"></i></div>
+              <div>
+                <div class="node-name">Medical Camp Setup</div>
+                <div class="node-meta"><i class="fa-solid fa-location-dot"></i> Pune · <i class="fa-solid fa-screwdriver-wrench"></i> Medical, First Aid</div>
+              </div>
+              <span class="badge badge-red" style="margin-left:auto;flex-shrink:0">Urgent</span>
+            </div>
+            <div class="match-node task" id="node-t2">
+              <div class="node-icon" style="background:rgba(255,201,71,0.1)"><i class="fa-solid fa-bowl-food" style="color:#ffc947"></i></div>
+              <div>
+                <div class="node-name">Food Distribution</div>
+                <div class="node-meta"><i class="fa-solid fa-location-dot"></i> Mumbai · <i class="fa-solid fa-screwdriver-wrench"></i> Logistics</div>
+              </div>
+              <span class="badge badge-yellow" style="margin-left:auto;flex-shrink:0">High</span>
+            </div>
+            <div class="match-node task" id="node-t3">
+              <div class="node-icon" style="background:rgba(0,180,255,0.1)"><i class="fa-solid fa-water" style="color:#00b4ff"></i></div>
+              <div>
+                <div class="node-name">Flood Relief</div>
+                <div class="node-meta"><i class="fa-solid fa-location-dot"></i> Kolhapur · <i class="fa-solid fa-screwdriver-wrench"></i> Rescue</div>
+              </div>
+              <span class="badge badge-red" style="margin-left:auto;flex-shrink:0">Urgent</span>
+            </div>
+          </div>
+
+          <!-- CONNECTION LINES -->
+          <div class="match-center">
+            <div class="match-center-label"><i class="fa-solid fa-bolt"></i> AI Engine</div>
+            <div style="position:relative;width:100%;margin:8px 0">
+              <div class="match-line" id="line1">
+                <div class="match-score" id="score1">97%</div>
+              </div>
+            </div>
+            <div style="position:relative;width:100%;margin:8px 0">
+              <div class="match-line" id="line2">
+                <div class="match-score" id="score2">91%</div>
+              </div>
+            </div>
+            <div style="position:relative;width:100%;margin:8px 0">
+              <div class="match-line" id="line3">
+                <div class="match-score" id="score3">85%</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- VOLUNTEERS -->
+          <div>
+            <div class="match-col-title"><i class="fa-solid fa-users"></i> Available Volunteers</div>
+            <div class="match-node volunteer" id="node-v1">
+              <div class="avatar" style="width:36px;height:36px;font-size:14px">P</div>
+              <div>
+                <div class="node-name">Priya Sharma</div>
+                <div class="node-meta"><i class="fa-solid fa-location-dot"></i> Pune · <i class="fa-solid fa-screwdriver-wrench"></i> Medical, First Aid</div>
+              </div>
+              <span class="badge badge-green" style="margin-left:auto;flex-shrink:0">Free</span>
+            </div>
+            <div class="match-node volunteer" id="node-v2">
+              <div class="avatar" style="width:36px;height:36px;font-size:14px;background:linear-gradient(135deg,#00b4ff,#a855f7)">R</div>
+              <div>
+                <div class="node-name">Rahul Mehta</div>
+                <div class="node-meta"><i class="fa-solid fa-location-dot"></i> Mumbai · <i class="fa-solid fa-screwdriver-wrench"></i> Logistics</div>
+              </div>
+              <span class="badge badge-green" style="margin-left:auto;flex-shrink:0">Free</span>
+            </div>
+            <div class="match-node volunteer" id="node-v3">
+              <div class="avatar" style="width:36px;height:36px;font-size:14px;background:linear-gradient(135deg,#ffc947,#ff4d6d)">K</div>
+              <div>
+                <div class="node-name">Kiran Joshi</div>
+                <div class="node-meta"><i class="fa-solid fa-location-dot"></i> Nashik · <i class="fa-solid fa-screwdriver-wrench"></i> Rescue</div>
+              </div>
+              <span class="badge badge-green" style="margin-left:auto;flex-shrink:0">Free</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MATCH RESULTS -->
+      <div id="matchResults"></div>
+
+    </div>
+  </main>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.45/bundled/lenis.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.min.js"></script>
+
+<script src="js/app.js"></script>
+<script src="js/cinematic.js"></script>
+
+<!-- ✅ ADD THIS (API KEY) -->
+<script>
+  window.SRAS_GEMINI_API_KEY = "AIzaSyDwkTdSxXtdNIODF1JcMrnK7-z9-frZ7GE"; 
+</script>
+
+<!-- ✅ MATCHING SCRIPT -->
+<script src="js/matching.js"></script>
+</body>
+</html>
